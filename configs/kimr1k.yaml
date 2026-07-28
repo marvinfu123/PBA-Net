@@ -1,0 +1,33 @@
+dataset: kimr1k
+model:
+  in_channels: 3
+  out_channels: 1
+  feature_size: 48
+  depths: [2, 2, 2, 2]
+  num_heads: [3, 6, 12, 24]
+  norm_name: instance
+  drop_rate: 0.0
+  attn_drop_rate: 0.0
+  dropout_path_rate: 0.0
+  use_checkpoint: true
+data:
+  roi_size: [192, 192, 32]
+  spacing: [1.5, 1.5, 2.0]
+  intensity: [-300.0, 300.0]
+  evaluation_split: validation
+  modality_order: [arterial, non_contrast, venous]
+  class_names: [tumor]
+training:
+  seed: 42
+  epochs: 1000
+  batch_size: 1
+  workers: 8
+  learning_rate: 0.01
+  weight_decay: 0.00003
+  validation_interval: 10
+  cache_rate: 0.0
+  amp: true
+inference:
+  sw_batch_size: 1
+  overlap: 0.5
+  surface_tolerance_mm: 1.0
