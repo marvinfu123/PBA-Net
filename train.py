@@ -27,10 +27,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--config", required=True)
     parser.add_argument("--data-root", required=True)
     parser.add_argument("--datalist", required=True)
+    parser.add_argument("--split-manifest")
     parser.add_argument("--dd-alpha", required=True, type=float)
     parser.add_argument("--dd-sigma", required=True, type=float)
     parser.add_argument("--output-dir", required=True)
-    parser.add_argument("--fold", type=int, default=0)
+    parser.add_argument("--fold", type=int)
     parser.add_argument("--resume")
     return parser.parse_args()
 
@@ -57,6 +58,7 @@ def main() -> None:
         int(training["workers"]),
         distributed,
         float(training.get("cache_rate", 0.0)),
+        split_manifest=args.split_manifest,
     )
     validation_loader = build_loader(
         config.dataset,
@@ -69,6 +71,7 @@ def main() -> None:
         int(training["workers"]),
         distributed,
         float(training.get("cache_rate", 0.0)),
+        split_manifest=args.split_manifest,
     )
     model = build_model(config).to(device)
     if distributed:
@@ -95,6 +98,8 @@ def main() -> None:
     best_dice = float("-inf")
     if args.resume:
         checkpoint = load_checkpoint(model, args.resume, device)
+        if checkpoint.get("fold") is not None and checkpoint["fold"] != args.fold:
+            raise ValueError("The checkpoint belongs to a different fold")
         if "optimizer" in checkpoint:
             optimizer.load_state_dict(checkpoint["optimizer"])
         if "scheduler" in checkpoint:
@@ -130,6 +135,7 @@ def main() -> None:
                         scheduler,
                         epoch,
                         best_dice,
+                        fold=args.fold,
                     )
     if rank == 0:
         save_checkpoint(
@@ -139,6 +145,7 @@ def main() -> None:
             scheduler,
             epochs - 1,
             best_dice,
+            fold=args.fold,
         )
     if distributed:
         dist.destroy_process_group()

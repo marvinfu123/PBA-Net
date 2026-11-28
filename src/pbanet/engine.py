@@ -83,6 +83,8 @@ def save_checkpoint(
     scheduler: torch.optim.lr_scheduler.LRScheduler,
     epoch: int,
     best_dice: float,
+    *,
+    fold: int | None = None,
 ) -> None:
     destination = Path(path)
     temporary = destination.with_suffix(destination.suffix + ".tmp")
@@ -90,6 +92,7 @@ def save_checkpoint(
         {
             "epoch": epoch,
             "best_dice": best_dice,
+            "fold": fold,
             "model": _model_state(model),
             "optimizer": optimizer.state_dict(),
             "scheduler": scheduler.state_dict(),

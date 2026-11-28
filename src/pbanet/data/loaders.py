@@ -44,18 +44,42 @@ def _resolve_entries(entries: list[dict[str, Any]], root: Path) -> list[dict[str
     ]
 
 
-def _select_entries(
-    document: dict[str, Any], dataset: str, split: str, fold: int
+def _select_fold_entries(
+    document: dict[str, Any], split_document: dict[str, Any], split: str, fold: int | None
 ) -> list[dict[str, Any]]:
-    if dataset == "kimr1k":
-        entries = list(document.get("training", []))
-        if not entries or any("fold" not in entry for entry in entries):
-            raise ValueError(
-                "KiMR-1K requires a patient-level fold field in every training entry"
-            )
-        if split == "training":
-            return [entry for entry in entries if int(entry["fold"]) != fold]
-        return [entry for entry in entries if int(entry["fold"]) == fold]
+    cases = document.get("cases")
+    folds = split_document.get("folds")
+    if not isinstance(cases, dict) or not isinstance(folds, list):
+        raise ValueError("Cross-validation requires a cases object and a folds list")
+    if fold is None:
+        raise ValueError("Specify --fold for BTCV or KiMR-1K")
+    matches = [entry for entry in folds if isinstance(entry, dict) and entry.get("fold") == fold]
+    if len(matches) != 1:
+        raise ValueError(f"Expected exactly one definition for fold {fold}")
+    assignments = matches[0]
+    roles = {"training": "train", "validation": "validation", "test": "test"}
+    seen = set()
+    for role in roles.values():
+        ids = assignments.get(role)
+        if not isinstance(ids, list) or not ids or any(not isinstance(case_id, str) for case_id in ids):
+            raise ValueError(f"Fold {fold} requires a non-empty {role} list of case IDs")
+        for case_id in ids:
+            if case_id in seen:
+                raise ValueError(f"Repeated case {case_id} in fold {fold}")
+            if not isinstance(cases.get(case_id), dict):
+                raise ValueError(f"Case {case_id} in fold {fold} has no entry in cases")
+            seen.add(case_id)
+    return [{**cases[case_id], "id": case_id} for case_id in assignments[roles[split]]]
+
+
+def _read_manifest(path: str | Path) -> dict[str, Any]:
+    document = json.loads(Path(path).expanduser().read_text(encoding="utf-8"))
+    if not isinstance(document, dict):
+        raise TypeError(f"The dataset manifest must be a JSON object: {path}")
+    return document
+
+
+def _select_entries(document: dict[str, Any], split: str) -> list[dict[str, Any]]:
     entries = document.get(split)
     if not isinstance(entries, list) or not entries:
         raise ValueError(f"The datalist does not contain a non-empty {split} section")
@@ -63,14 +87,20 @@ def _select_entries(
 
 
 def load_entries(
-    dataset: str, data_root: str | Path, datalist: str | Path, split: str, fold: int
+    dataset: str,
+    data_root: str | Path,
+    datalist: str | Path,
+    split: str,
+    fold: int | None,
+    split_manifest: str | Path | None = None,
 ) -> list[dict[str, Any]]:
     root = Path(data_root).expanduser().resolve()
-    manifest = Path(datalist).expanduser().resolve()
-    document = json.loads(manifest.read_text(encoding="utf-8"))
-    if not isinstance(document, dict):
-        raise TypeError("The dataset manifest must be a JSON object")
-    entries = _select_entries(document, dataset, split, fold)
+    document = _read_manifest(datalist)
+    if dataset in {"btcv", "kimr1k"}:
+        splits = _read_manifest(split_manifest) if split_manifest else document
+        entries = _select_fold_entries(document, splits, split, fold)
+    else:
+        entries = _select_entries(document, split)
     if split == "training":
         missing = [
             index for index, entry in enumerate(entries) if "distance_map" not in entry
@@ -89,15 +119,16 @@ def build_loader(
     data_root: str | Path,
     datalist: str | Path,
     split: str,
-    fold: int,
+    fold: int | None,
     batch_size: int,
     workers: int,
     distributed: bool,
     cache_rate: float,
+    split_manifest: str | Path | None = None,
 ) -> DataLoader:
     if dataset not in TRANSFORM_BUILDERS:
         raise KeyError(f"Unsupported dataset: {dataset}")
-    entries = load_entries(dataset, data_root, datalist, split, fold)
+    entries = load_entries(dataset, data_root, datalist, split, fold, split_manifest)
     transform = TRANSFORM_BUILDERS[dataset](data_config, split == "training")
     if cache_rate > 0:
         dataset_object = CacheDataset(

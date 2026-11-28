@@ -69,13 +69,14 @@ def binary_metrics(
     reference_count = int(reference.sum())
     if prediction_count == 0 and reference_count == 0:
         return {"dice": 1.0, "hd95": 0.0, "nsd": 1.0, "masd": 0.0}
+    if prediction_count == 0 or reference_count == 0:
+        empty_mask = "prediction" if prediction_count == 0 else "reference"
+        raise ValueError(f"HD95 and MASD require two surfaces; the {empty_mask} is empty")
     dice = (
         2.0
         * float(np.logical_and(prediction, reference).sum())
         / float(prediction_count + reference_count)
     )
-    if prediction_count == 0 or reference_count == 0:
-        return {"dice": dice, "hd95": np.nan, "nsd": 0.0, "masd": np.nan}
     prediction_surface = _surface(prediction)
     reference_surface = _surface(reference)
     distance_to_reference = ndimage.distance_transform_edt(
@@ -110,12 +111,12 @@ def summarize_metrics(
     for class_name in class_names:
         class_rows = [row for row in rows if row["class"] == class_name]
         summary["classes"][class_name] = {
-            metric: float(np.nanmean([row[metric] for row in class_rows]))
+            metric: float(np.mean([row[metric] for row in class_rows]))
             for metric in ("dice", "hd95", "nsd", "masd")
         }
     summary["mean"] = {
         metric: float(
-            np.nanmean([summary["classes"][name][metric] for name in class_names])
+            np.mean([summary["classes"][name][metric] for name in class_names])
         )
         for metric in ("dice", "hd95", "nsd", "masd")
     }

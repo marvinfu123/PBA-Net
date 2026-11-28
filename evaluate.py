@@ -20,10 +20,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--config", required=True)
     parser.add_argument("--data-root", required=True)
     parser.add_argument("--datalist", required=True)
+    parser.add_argument("--split-manifest")
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--output-dir", required=True)
-    parser.add_argument("--fold", type=int, default=0)
-    parser.add_argument("--split")
+    parser.add_argument("--fold", type=int)
+    parser.add_argument("--split", choices=("validation", "test"))
     return parser.parse_args()
 
 
@@ -73,9 +74,12 @@ def main() -> None:
         int(config.training["workers"]),
         False,
         0.0,
+        split_manifest=args.split_manifest,
     )
     model = build_model(config).to(device)
-    load_checkpoint(model, args.checkpoint, device)
+    checkpoint = load_checkpoint(model, args.checkpoint, device)
+    if checkpoint.get("fold") is not None and checkpoint["fold"] != args.fold:
+        raise ValueError("The checkpoint belongs to a different fold")
     model.eval()
     output_dir = Path(args.output_dir).expanduser().resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -103,14 +107,18 @@ def main() -> None:
             for class_name, prediction, reference in zip(
                 class_names, predictions, references, strict=True
             ):
-                result = binary_metrics(
-                    prediction,
-                    reference,
-                    spacing,
-                    float(config.inference["surface_tolerance_mm"]),
-                )
+                try:
+                    result = binary_metrics(
+                        prediction,
+                        reference,
+                        spacing,
+                        float(config.inference["surface_tolerance_mm"]),
+                    )
+                except ValueError as error:
+                    raise ValueError(f"Case {case}, class {class_name}: {error}") from error
                 rows.append({"case": case, "class": class_name, **result})
     summary = summarize_metrics(rows, class_names)
+    summary_json = json.dumps(summary, indent=2, allow_nan=False)
     with (output_dir / "metrics_per_case.csv").open(
         "w", newline="", encoding="utf-8"
     ) as stream:
@@ -120,9 +128,9 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(rows)
     (output_dir / "metrics_summary.json").write_text(
-        json.dumps(summary, indent=2, allow_nan=True), encoding="utf-8"
+        summary_json, encoding="utf-8"
     )
-    print(json.dumps(summary, indent=2, allow_nan=True))
+    print(summary_json)
 
 
 if __name__ == "__main__":

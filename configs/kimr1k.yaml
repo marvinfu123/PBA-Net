@@ -14,7 +14,7 @@ data:
   roi_size: [192, 192, 32]
   spacing: [1.5, 1.5, 2.0]
   intensity: [-300.0, 300.0]
-  evaluation_split: validation
+  evaluation_split: test
   modality_order: [arterial, non_contrast, venous]
   class_names: [tumor]
 training:

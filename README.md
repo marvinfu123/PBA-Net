@@ -83,7 +83,19 @@ torchrun --standalone --nproc_per_node=8 train.py \
   --output-dir runs/brats21
 ```
 
-Select `configs/btcv.yaml` or `configs/kimr1k.yaml` for the other datasets. KiMR-1K uses `--fold 0` through `--fold 4`.
+For BTCV and KiMR-1K, run training with the dataset configuration and the fold number from the split manifest. For example, for BTCV:
+
+```bash
+torchrun --standalone --nproc_per_node=8 train.py \
+  --config configs/btcv.yaml \
+  --data-root "$BTCV_ROOT" \
+  --datalist "$BTCV_CASES" \
+  --split-manifest "$BTCV_SPLITS" --fold 1 \
+  --dd-alpha "$PBA_DD_ALPHA" --dd-sigma "$PBA_DD_SIGMA" \
+  --output-dir runs/btcv/fold1
+```
+
+The training script selects `model_best.pt` by validation DSC.
 
 ## Evaluation
 
@@ -97,6 +109,18 @@ python evaluate.py \
 ```
 
 Evaluation writes `metrics_per_case.csv` and `metrics_summary.json` to the selected output directory. NSD uses a surface tolerance of 1.0 mm.
+
+For BTCV and KiMR-1K, reuse the training run's case index, split manifest and fold number, and evaluate its selected checkpoint on the test split. For example:
+
+```bash
+python evaluate.py --config configs/btcv.yaml \
+  --data-root "$BTCV_ROOT" --datalist "$BTCV_CASES" \
+  --split-manifest "$BTCV_SPLITS" --fold 1 --split test \
+  --checkpoint runs/btcv/fold1/model_best.pt \
+  --output-dir outputs/btcv/fold1
+```
+
+If exactly one mask is empty, evaluation reports the case and class and stops because HD95 and MASD require two surfaces.
 
 ## Dataset settings
 
