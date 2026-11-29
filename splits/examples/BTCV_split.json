@@ -1,6 +1,5 @@
 {
   "dataset": "BTCV",
-  "provenance": "new_split",
   "folds": [
     {
       "fold": 1,
