@@ -1,0 +1,201 @@
+{
+  "dataset": "BTCV",
+  "provenance": "new_split",
+  "folds": [
+    {
+      "fold": 1,
+      "train": [
+        "img0001",
+        "img0003",
+        "img0005",
+        "img0007",
+        "img0008",
+        "img0009",
+        "img0010",
+        "img0021",
+        "img0022",
+        "img0023",
+        "img0024",
+        "img0027",
+        "img0032",
+        "img0033",
+        "img0034",
+        "img0037",
+        "img0039",
+        "img0040"
+      ],
+      "validation": [
+        "img0004",
+        "img0006",
+        "img0029",
+        "img0031",
+        "img0035",
+        "img0036"
+      ],
+      "test": [
+        "img0002",
+        "img0025",
+        "img0026",
+        "img0028",
+        "img0030",
+        "img0038"
+      ]
+    },
+    {
+      "fold": 2,
+      "train": [
+        "img0001",
+        "img0002",
+        "img0005",
+        "img0006",
+        "img0009",
+        "img0021",
+        "img0023",
+        "img0024",
+        "img0025",
+        "img0026",
+        "img0029",
+        "img0030",
+        "img0031",
+        "img0032",
+        "img0034",
+        "img0035",
+        "img0038",
+        "img0039"
+      ],
+      "validation": [
+        "img0007",
+        "img0008",
+        "img0010",
+        "img0022",
+        "img0028",
+        "img0040"
+      ],
+      "test": [
+        "img0003",
+        "img0004",
+        "img0027",
+        "img0033",
+        "img0036",
+        "img0037"
+      ]
+    },
+    {
+      "fold": 3,
+      "train": [
+        "img0002",
+        "img0004",
+        "img0006",
+        "img0008",
+        "img0009",
+        "img0010",
+        "img0021",
+        "img0022",
+        "img0023",
+        "img0025",
+        "img0026",
+        "img0027",
+        "img0028",
+        "img0029",
+        "img0031",
+        "img0035",
+        "img0036",
+        "img0040"
+      ],
+      "validation": [
+        "img0003",
+        "img0030",
+        "img0032",
+        "img0033",
+        "img0037",
+        "img0038"
+      ],
+      "test": [
+        "img0001",
+        "img0005",
+        "img0007",
+        "img0024",
+        "img0034",
+        "img0039"
+      ]
+    },
+    {
+      "fold": 4,
+      "train": [
+        "img0001",
+        "img0002",
+        "img0003",
+        "img0004",
+        "img0005",
+        "img0007",
+        "img0010",
+        "img0024",
+        "img0025",
+        "img0026",
+        "img0028",
+        "img0031",
+        "img0034",
+        "img0035",
+        "img0036",
+        "img0037",
+        "img0039",
+        "img0040"
+      ],
+      "validation": [
+        "img0021",
+        "img0027",
+        "img0029",
+        "img0030",
+        "img0033",
+        "img0038"
+      ],
+      "test": [
+        "img0006",
+        "img0008",
+        "img0009",
+        "img0022",
+        "img0023",
+        "img0032"
+      ]
+    },
+    {
+      "fold": 5,
+      "train": [
+        "img0001",
+        "img0003",
+        "img0004",
+        "img0005",
+        "img0006",
+        "img0007",
+        "img0008",
+        "img0009",
+        "img0023",
+        "img0024",
+        "img0025",
+        "img0026",
+        "img0028",
+        "img0030",
+        "img0032",
+        "img0036",
+        "img0037",
+        "img0039"
+      ],
+      "validation": [
+        "img0002",
+        "img0022",
+        "img0027",
+        "img0033",
+        "img0034",
+        "img0038"
+      ],
+      "test": [
+        "img0010",
+        "img0021",
+        "img0029",
+        "img0031",
+        "img0035",
+        "img0040"
+      ]
+    }
+  ]
+}
